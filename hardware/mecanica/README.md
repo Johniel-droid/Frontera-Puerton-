@@ -7,7 +7,7 @@ Modelos y componentes mecánicos del proyecto FRONTERA.
 | Carpeta | Descripción |
 |---|---|
 | [`maletin/`](maletin/) | Modelo del maletín de demostración (FreeCAD, `.FCStd`). |
-| [`piezas/`](piezas/) | Piezas del portón y ensamblajes: piezas en STEP, pieza redonda en SolidWorks (`.SLDPRT`) y los ensamblajes `porton.SLDASM` y `porton-3d-placa.SLDASM`. |
+| [`piezas/`](piezas/) | Piezas del portón en STEP y los ensamblajes `porton.SLDASM` y `porton-3d-placa.SLDASM`. |
 | [`motor-jgy370/`](motor-jgy370/) | Ficha técnica y guía del motorreductor DC JGY-370 12 V con reductor sinfín (autobloqueo). |
 
 ## Piezas
@@ -20,10 +20,10 @@ Modelos y componentes mecánicos del proyecto FRONTERA.
 | [`piezas/Herradura.STEP`](piezas/Herradura.STEP) | Herradura. |
 | [`piezas/cilindro solid.STEP`](<piezas/cilindro solid.STEP>) | Cilindro. |
 | [`piezas/circuito.STEP`](piezas/circuito.STEP) | Placa del circuito en 3D (la misma que en [`../pcb/3d`](../pcb/3d)). |
-| [`piezas/pieza redonda solid.SLDPRT`](<piezas/pieza redonda solid.SLDPRT>) | Pieza redonda (solo en formato SolidWorks). |
+| [`piezas/pieza redonda solid.STEP`](<piezas/pieza redonda solid.STEP>) | Pieza redonda. |
 
-Los STEP se abren en cualquier programa CAD (FreeCAD, SolidWorks, Fusion 360,
-Inventor) sin necesidad de SolidWorks.
+Todas las piezas están en STEP y se abren en cualquier programa CAD (FreeCAD,
+SolidWorks, Fusion 360, Inventor) sin necesidad de SolidWorks.
 
 ## Ensamble completo
 
