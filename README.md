@@ -11,6 +11,17 @@ y sensores simulados por MQTT.
 
 > El estudiante tendrá la sensación de que está aplicando inmediatamente lo que aprende.
 
+## Participantes
+
+Grupo **Frontera** — Estudiantes de Mecatrónica, ITLA.
+
+| Nombre | Matrícula |
+| --- | --- |
+| Johniel David Peña Bencosme | 2024-0725 |
+| Alexander Herrera | 2021-2416 |
+| Emilio Jacobo Soto Matos | 2024-1047 |
+| Franklyn Esteban Mendez Abreu | 2023-1741 |
+
 ## Estructura del repositorio
 
 ```
