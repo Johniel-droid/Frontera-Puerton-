@@ -36,7 +36,7 @@ Grupo **Frontera** — Estudiantes de Mecatrónica, ITLA.
 │   │   └── production/      Archivos de fabricación (Gerbers, posiciones, BOM)
 │   └── mecanica/            Modelos CAD y componentes mecánicos
 │       ├── maletin/         Modelo del maletín (FreeCAD)
-│       ├── piezas/          Piezas del portón (SolidWorks)
+│       ├── piezas/          Piezas y ensamblajes del portón (SolidWorks)
 │       └── motor-jgy370/    Ficha técnica del motorreductor JGY-370
 ├── software/
 │   ├── porton-esp32/        Firmware ESP-IDF (C)
