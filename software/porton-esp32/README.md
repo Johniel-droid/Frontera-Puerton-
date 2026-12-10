@@ -43,7 +43,8 @@ porton-esp32/
 
 ## Documentación
 
-Los manuales completos están en la carpeta [`../../manuales`](../../manuales):
+Los manuales completos están en la carpeta
+[`documentacion/manuales`](../../../documentacion/manuales):
 
 - `manual-de-uso.pdf` — instalación, conexión, operación y solución de problemas.
 - `manual-de-ejemplo.pdf` — práctica guiada paso a paso usando solo MQTT.

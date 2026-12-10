@@ -1,0 +1,25 @@
+# Sistema
+Thumbs.db
+desktop.ini
+.DS_Store
+
+# Historial local del editor
+.history/
+
+# Respaldos automáticos
+*~ 
+*.bak
+*.bak.*
+*.FCBak
+*-backups/
+
+# ESP-IDF
+build/
+sdkconfig
+sdkconfig.old
+managed_components/
+dependencies.lock
+
+# Entornos locales
+.vscode/
+.devcontainer/
