@@ -1,3 +1,4 @@
 # Archivos STEP: tratarlos como binarios, sin conversión de fin de línea
-*.step -text
-*.stp  -text
+*.step  -text
+*.STEP  -text
+*.stp   -text
