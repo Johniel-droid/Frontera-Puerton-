@@ -32,6 +32,7 @@ Grupo **Frontera** — Estudiantes de Mecatrónica, ITLA.
 ├── hardware/
 │   ├── pcb/                 Diseño electrónico (KiCad, BOM, datasheets)
 │   │   ├── datasheets/      Hojas de datos y esquemáticos de referencia
+│   │   ├── 3d/              Modelo 3D de la placa (STEP)
 │   │   └── production/      Archivos de fabricación (Gerbers, posiciones, BOM)
 │   └── mecanica/            Modelos CAD y componentes mecánicos
 │       ├── maletin/         Modelo del maletín (FreeCAD)

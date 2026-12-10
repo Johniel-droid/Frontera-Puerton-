@@ -13,6 +13,10 @@ desktop.ini
 *.FCBak
 *-backups/
 
+# Archivos temporales de KiCad
+*.lck
+por*.kicad_prl
+
 # ESP-IDF
 build/
 sdkconfig

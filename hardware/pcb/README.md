@@ -8,6 +8,7 @@ Diseño electrónico del portón automatizado basado en ESP32-S3.
 - `bom/` — lista de componentes (Bill of Materials) exportada desde KiCad.
 - `datasheets/` — hojas de datos y esquemáticos de los componentes principales
   (ver [`datasheets/README.md`](datasheets/README.md)).
+- `3d/` — modelo 3D de la placa en STEP (`porton.step`).
 - `production/` — archivos de fabricación (BOM, posiciones, netlist y Gerbers).
 
 ## Documentación técnica clave
