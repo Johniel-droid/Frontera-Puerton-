@@ -21,7 +21,10 @@ y sensores simulados por MQTT.
 ├── hardware/
 │   ├── pcb/                 Diseño electrónico (KiCad, BOM, datasheets)
 │   │   └── production/      Archivos de fabricación (Gerbers, posiciones, BOM)
-│   └── mecanica/            Modelos CAD (FreeCAD y SolidWorks)
+│   └── mecanica/            Modelos CAD y componentes mecánicos
+│       ├── maletin/         Modelo del maletín (FreeCAD)
+│       ├── piezas/          Piezas del portón (SolidWorks)
+│       └── motor-jgy370/    Ficha técnica del motorreductor JGY-370
 ├── software/
 │   └── porton-esp32/        Firmware ESP-IDF (C)
 └── README.md
@@ -57,8 +60,8 @@ no publicar credenciales reales.
 - **MCU:** ESP32-S3-WROOM-1
 - **Driver de motor:** DRV8871 (puente H)
 - **Regulador:** C780769 (buck 3.8–32 V, 2 A)
-- **Diseño:** KiCad, en [`hardware/pcb`](hardware/pcb)
-
+- **Motor:** JGY-370 12 V con reductor sinfín y autobloqueo (ver [hardware/mecanica/motor-jgy370](hardware/mecanica/motor-jgy370))
+- **Diseño:** KiCad, en [hardware/pcb](hardware/pcb)
 ## Seguridad
 
 Un portón automático puede causar lesiones graves. La fotocelda y los finales de
