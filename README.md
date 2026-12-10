@@ -20,6 +20,7 @@ y sensores simulados por MQTT.
 │   └── proyecto/            Documento IEEE-830 y descripción del proyecto
 ├── hardware/
 │   ├── pcb/                 Diseño electrónico (KiCad, BOM, datasheets)
+│   │   ├── datasheets/      Hojas de datos y esquemáticos de referencia
 │   │   └── production/      Archivos de fabricación (Gerbers, posiciones, BOM)
 │   └── mecanica/            Modelos CAD y componentes mecánicos
 │       ├── maletin/         Modelo del maletín (FreeCAD)
@@ -70,6 +71,19 @@ probar los botones, los comandos MQTT, la fotocelda, los estados y el monitor se
 - **Regulador:** C780769 (buck 3.8–32 V, 2 A)
 - **Motor:** JGY-370 12 V con reductor sinfín y autobloqueo (ver [hardware/mecanica/motor-jgy370](hardware/mecanica/motor-jgy370))
 - **Diseño:** KiCad, en [hardware/pcb](hardware/pcb)
+
+### Esquemáticos y hojas de datos
+
+Estos documentos son la referencia del diseño electrónico (están en
+[`hardware/pcb/datasheets`](hardware/pcb/datasheets)):
+
+| Documento | Componente |
+| --- | --- |
+| [Hoja de datos ESP32-S3-WROOM-1](<hardware/pcb/datasheets/C2913197(000).pdf>) | Módulo del microcontrolador (Flash 16 MB, PSRAM 16 MB). |
+| [Esquemático dev-board ESP32-S3](hardware/pcb/datasheets/ESP32-S3-Echematic.pdf) | Circuito de referencia del módulo (KiCad). |
+| [Hoja de datos AP63200 / C780769](<hardware/pcb/datasheets/C780769 (BUCK, 3.8V TO 32V, 2A).pdf>) | Regulador *buck* 3.8–32 V, 2 A. |
+| [Hoja de datos DRV8871](<hardware/pcb/datasheets/drv8871 (Puente H).pdf>) | Puente H para el motor. |
+
 ## Seguridad
 
 Un portón automático puede causar lesiones graves. La fotocelda y los finales de
