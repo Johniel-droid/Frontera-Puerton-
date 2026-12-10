@@ -286,6 +286,12 @@ int Func_Estado_Inicio(void)
         {
             Estado_Siguiente = Estado_Abierto;
         }
+        else
+        {
+            // Puerta a medias: sin finales de carrera activos,
+            // cerrar para buscar la referencia (fcc)
+            Estado_Siguiente = Estado_Cerrando;
+        }
 
         init_realizado = false;
     }

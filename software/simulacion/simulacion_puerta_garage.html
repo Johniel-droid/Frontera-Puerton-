@@ -1,0 +1,336 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Simulación puerta de garage</title>
+<meta name="claude:search" content="Simulador interactivo de una puerta de garage controlada por un ESP32 con máquina de estados y MQTT, movida por un motorreductor sinfín JGY-370 de 12 V y 500 rpm. Se pulsan botones de abrir, cerrar, stop y reset, se envían comandos MQTT y se bloquea la fotocelda para ver los estados, las salidas, el diagrama de estados y el monitor serie en vivo. Estilo de tablero de control industrial.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Barlow:wght@400;500;600&family=Barlow+Condensed:wght@600;700&family=JetBrains+Mono:wght@400&display=swap" rel="stylesheet">
+<style>
+/* VOICE: técnico y claro, como el tablero de un electricista. IDEA: el gabinete de control de un portón.
+   PICTURE: la puerta con el JGY-370 en el dintel, finales de carrera y fotocelda, viva.
+   COLOUR and TYPE: concreto + gris de gabinete + amarillo de seguridad; Barlow / Barlow Condensed.
+   LAYOUT: escena a la izquierda, tablero a la derecha; abajo MQTT y motor, diagrama y monitor, hallazgos. */
+:root{color-scheme:light dark;--bg:light-dark(#ecebe6,#141618);--ink:light-dark(#17191b,#e9e8e3);--mute:light-dark(#5d6166,#9da2a7);--card:light-dark(#fbfaf7,#1d2023);--line:light-dark(#d3d1ca,#33373b);--cab:#2a2e33;--cab2:#353a40;--acc:#f5b800;--on:#2fd16a;--red:#ff4b3a;--amb:#ffb020}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Barlow,system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:"Barlow Condensed",Barlow,sans-serif;line-height:1.05;margin:0;text-wrap:balance}
+.band{padding:clamp(20px,3vw,40px) max(4vw,16px)}.wrap{max-width:1240px;margin:0 auto}
+button,select,input{font:inherit}button{cursor:pointer}:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+.mono{font-family:"JetBrains Mono",ui-monospace,monospace}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<style>
+.top{display:flex;flex-wrap:wrap;gap:8px 24px;align-items:end;justify-content:space-between;margin-bottom:18px}
+.top h1{font-size:clamp(32px,5vw,48px)}.top p{margin:4px 0 0;color:var(--mute);max-width:62ch}
+.main{display:grid;grid-template-columns:minmax(0,1.25fr) minmax(0,1fr);gap:18px}
+@media(max-width:860px){.main{grid-template-columns:minmax(0,1fr)}}
+.scene{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:10px;position:relative;display:flex;align-items:center}
+.scene svg{width:100%;height:auto;display:block}
+.cab{background:var(--cab);color:#eceae4;border-radius:14px;padding:16px;display:grid;gap:14px;box-shadow:inset 0 0 0 2px #1d2024,0 8px 24px #0002}
+.st{display:flex;align-items:baseline;justify-content:space-between;gap:10px;background:#15181b;border-radius:10px;padding:10px 14px}
+.st b{font:700 clamp(30px,4vw,42px)/1 "Barlow Condensed",sans-serif;color:var(--acc)}
+.st span{font-size:14px;color:#aeb3b8;text-align:right}
+.lbl{font:600 15px "Barlow Condensed",sans-serif;color:#aeb3b8;margin-bottom:6px}
+.btns{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}
+.pb{min-height:64px;border:0;border-radius:10px;color:#fff;font-weight:600;line-height:1.15;box-shadow:inset 0 -4px 0 #0005;touch-action:none;user-select:none}
+.pb small{display:block;font-weight:400;font-size:13px;opacity:.85}
+.pb:active,.pb.on{transform:translateY(2px);box-shadow:inset 0 -1px 0 #0005;filter:brightness(1.2)}
+.g{background:#1f8a4c}.k{background:#5a6068}.r{background:#c8352a}.y{background:#9a7400}
+.leds{display:flex;flex-wrap:wrap;gap:8px}
+.led{display:flex;align-items:center;gap:8px;background:var(--cab2);border-radius:8px;padding:6px 10px;font-size:14px}
+.led i{width:14px;height:14px;border-radius:50%;background:#4a4f55;box-shadow:inset 0 1px 2px #0008;flex:none}
+.led.on i{background:var(--on);box-shadow:0 0 10px var(--on)}.led.red.on i{background:var(--red);box-shadow:0 0 10px var(--red)}.led.amb.on i{background:var(--amb);box-shadow:0 0 10px var(--amb)}
+.led em{font-style:normal;color:#8e949a;font-size:13px}
+.row{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.sw{display:flex;align-items:center;gap:10px;min-height:44px;background:var(--cab2);border-radius:8px;padding:6px 12px;cursor:pointer}
+.sw input{width:20px;height:20px;accent-color:var(--acc)}
+.vars{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;font-size:14px}
+.vars div{background:#15181b;border-radius:8px;padding:6px 10px}.vars b{display:block;font-size:18px;color:#fff}
+.sb{min-height:44px;border:1px solid #5a6068;background:transparent;color:#eceae4;border-radius:8px;padding:0 14px}
+.cab select{min-height:44px;background:#15181b;color:#eceae4;border:1px solid #5a6068;border-radius:8px;padding:0 8px;font-size:16px}
+</style>
+<section class="band"><div class="wrap">
+  <div class="top">
+    <div><h1>Puerta de garage · ESP32 + JGY-370</h1>
+    <p>Réplica en vivo de <span class="mono">main.c</span> (Tarea 6): misma máquina de estados, mismo orden de lectura y ciclo de 100 ms. La puerta la mueve el motorreductor sinfín de 12 V y 500 rpm.</p></div>
+  </div>
+  <div class="main">
+    <div class="scene"><svg id="scn" viewBox="0 0 440 330" role="img" aria-label="Puerta de garage con motor, finales de carrera y fotocelda"></svg></div>
+    <div class="cab">
+      <div class="st"><b id="stName">Inicio</b><span id="stSub">—</span></div>
+      <div><div class="lbl">Botones físicos (mantén pulsado)</div>
+        <div class="btns">
+          <button class="pb g" data-b="ba">BA<small>Abrir · 33</small></button>
+          <button class="pb k" data-b="bc">BC<small>Cerrar · 32</small></button>
+          <button class="pb y" data-b="bs">BS<small>Stop · 25</small></button>
+          <button class="pb r" data-b="be">BE<small>Reset · 26</small></button>
+        </div></div>
+      <label class="sw"><input type="checkbox" id="obst"> Obstáculo en la fotocelda (FTC · GPIO 16)</label>
+      <div><div class="lbl">Entradas leídas (pin OR MQTT)</div><div class="leds" id="inLeds"></div></div>
+      <div><div class="lbl">Salidas</div><div class="leds" id="outLeds"></div></div>
+      <div class="vars">
+        <div>Estado_Siguiente<b id="vSig">—</b></div>
+        <div>recuperando<b id="vRec">0</b></div>
+        <div id="vTimL">Espera Inicio<b id="vTim">—</b></div>
+      </div>
+      <div class="row">
+        <select id="pos0" aria-label="Posición de la puerta al encender"><option value="cerrada">Al encender: cerrada</option><option value="abierta">Al encender: abierta</option><option value="media">Al encender: a medias</option></select>
+        <button class="sb" id="rst">Reiniciar ESP32</button>
+        <button class="sb" id="pause">Pausa</button>
+        <select id="spd" aria-label="Velocidad de simulación"><option value="0.5">×0.5</option><option value="1" selected>×1</option><option value="2">×2</option></select>
+      </div>
+    </div>
+  </div>
+</div></section>
+
+<style>
+.two{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:18px}
+@media(max-width:860px){.two{grid-template-columns:minmax(0,1fr)}}
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:16px 18px}
+.card h2{font-size:28px;margin-bottom:4px}.card p.s{margin:0 0 12px;color:var(--mute);font-size:15px}
+.mq{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:12px}
+.mb{min-height:44px;padding:0 14px;border-radius:8px;border:1px solid var(--line);background:var(--bg);color:var(--ink)}
+.mb:hover{border-color:var(--acc)}
+.tg{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:6px 12px;align-items:center;font-size:15px}
+.tg .seg{display:flex;border:1px solid var(--line);border-radius:8px;overflow:hidden}
+.tg .seg button{min-width:44px;min-height:40px;border:0;background:var(--bg);color:var(--ink)}
+.tg .seg button.sel{background:var(--acc);color:#17191b;font-weight:600}
+.kv{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin-top:12px}
+.kv div{border-top:2px solid var(--line);padding-top:6px;font-size:14px;color:var(--mute)}
+.kv b{display:block;color:var(--ink);font-size:20px;white-space:nowrap}
+@media(max-width:480px){.kv{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.rg{display:grid;grid-template-columns:9em minmax(0,1fr) 4.5em;gap:8px;align-items:center;font-size:15px;margin:4px 0}
+.rg input{width:100%;accent-color:var(--acc);height:32px}.rg output{text-align:right;white-space:nowrap}
+</style>
+<section class="band" style="padding-top:0"><div class="wrap two">
+  <div class="card">
+    <h2>MQTT</h2><p class="s">Broker simulado <span class="mono">test.mosquitto.org</span>. Los comandos cambian <span class="mono">Estado_Siguiente</span> al instante; los sensores quedan guardados hasta que envíes otro valor.</p>
+    <div class="lbl" style="color:var(--mute)">/garage/comando</div>
+    <div class="mq"><button class="mb" data-c="abrir">abrir</button><button class="mb" data-c="cerrar">cerrar</button><button class="mb" data-c="stop">stop</button><button class="mb" data-c="reset">reset</button></div>
+    <div class="tg" id="mqS"></div>
+    <div class="kv"><div>Último /garage/estado<b id="mLast">—</b></div><div>Publicaciones<b id="mCnt">0</b></div><div>Ritmo<b>10 msg/s</b></div></div>
+  </div>
+  <div class="card">
+    <h2>Motor JGY-370</h2><p class="s">12 V · 500 rpm · 3.7 lb·cm (0.165 N·m) · sinfín con autobloqueo. Enrolla un cable en un tambor que levanta la puerta.</p>
+    <div class="rg"><label for="dia">Diámetro tambor</label><input type="range" id="dia" min="4" max="30" value="8"><output id="oDia"></output></div>
+    <div class="rg"><label for="car">Carrera puerta</label><input type="range" id="car" min="150" max="1000" step="10" value="500"><output id="oCar"></output></div>
+    <div class="rg"><label for="ld">Velocidad con carga</label><input type="range" id="ld" min="50" max="100" value="80"><output id="oLd"></output></div>
+    <div class="kv">
+      <div>Eje ahora<b id="kRpm">0 rpm</b></div><div>Velocidad puerta<b id="kV">—</b></div><div>Tiempo de carrera<b id="kT">—</b></div>
+      <div>Posición<b id="kP">—</b></div><div>Fuerza en cable<b id="kF">—</b></div><div>Masa máx. puerta<b id="kM">—</b></div>
+    </div>
+  </div>
+</div></section>
+
+<style>
+.dg svg{width:100%;height:auto;display:block}
+.dg .cap{font-size:14px;color:var(--mute);margin:8px 0 0}
+.mon{background:#0f1113;color:#cfd3d6;border-radius:10px;padding:10px 12px;height:380px;overflow:auto;font:13px/1.5 "JetBrains Mono",ui-monospace,monospace}
+.mon div{white-space:pre-wrap;overflow-wrap:anywhere}.mon .i{color:#7fd88f}.mon .m{color:#79b8ff}.mon .w{color:var(--amb)}.mon .x{color:#8e949a}
+</style>
+<section class="band" style="padding-top:0"><div class="wrap two">
+  <div class="card dg"><h2>Diagrama de estados</h2><p class="s">Resaltado: estado actual y última transición.</p>
+    <svg id="dgm" viewBox="0 0 640 370" role="img" aria-label="Diagrama de la máquina de estados"></svg>
+    <p class="cap">Desde cualquier estado: <b>be → Inicio</b>. Si <b>fca y fcc</b> están activos y <span class="mono">recuperando = 0</span> → <b>Error</b> (el estado actual aún puede sobrescribirlo en ese mismo ciclo).</p></div>
+  <div class="card"><h2>Monitor serie</h2><p class="s">Las líneas que se repiten cada 100 ms se agrupan (×N).</p>
+    <div class="mon" id="mon" aria-live="off"></div></div>
+</div></section>
+
+<style>
+.fd{columns:2 380px;column-gap:28px}.fd div{break-inside:avoid;margin-bottom:14px;padding-left:14px;border-left:3px solid var(--acc)}
+.fd b{font-family:"Barlow Condensed",sans-serif;font-size:20px;display:block;line-height:1.15}.fd p{margin:2px 0 0;font-size:15px;color:var(--mute)}
+</style>
+<section class="band" style="padding-top:0"><div class="wrap card">
+  <h2 style="font-size:32px;margin-bottom:12px">Lo que revela la simulación</h2>
+  <div class="fd">
+    <div><b>Corregido: arranque con la puerta a medias</b><p>Antes se quedaba en Inicio para siempre con el motor parado. Ahora, si tras los 3 s no hay fca ni fcc, pasa a Cerrando y baja hasta fcc. Pruébalo con «Al encender: a medias».</p></div>
+    <div><b>El buzzer no se apaga al salir de Error</b><p>Solo <span class="mono">Func_Estado_Inicio</span> pone <span class="mono">io.buzzer = OFF</span>. Tras recuperar, sigue sonando en Cerrando, Cerrado, etc., hasta un reset.</p></div>
+    <div><b>El timer de 5 s en Error no tiene efecto</b><p>Al expirar solo marca <span class="mono">timer_expirado</span>, que nadie lee. Además <span class="mono">set_timer()</span> crea un timer nuevo en cada entrada a Error sin borrar el anterior.</p></div>
+    <div><b>recuperando puede quedar en 1</b><p>Solo vuelve a 0 al llegar a fcc en Cerrando. Si durante la recuperación pulsas BS o BA, la detección de Error queda desactivada.</p></div>
+    <div><b>Los sensores MQTT quedan enclavados</b><p>Se combinan con el pin por OR. Un <span class="mono">LMAb = 1</span> olvidado hace que «abrir» pase directo a Abierto sin mover la puerta.</p></div>
+    <div><b>Fotocelda en Cerrando → Stop, no reabre</b><p>La puerta queda detenida sobre el obstáculo hasta que se pulse BA o BC. Muchos portones invierten a Abriendo.</p></div>
+    <div><b>Se publica el estado cada 100 ms</b><p>Unos 10 mensajes por segundo con QoS 1 al broker público, aunque el estado no cambie. Publicar solo al cambiar reduce el tráfico.</p></div>
+    <div><b>Buffers de MQTT sin límite</b><p><span class="mono">memcpy</span> a <span class="mono">topic[64]</span> y <span class="mono">data[32]</span> sin comprobar la longitud: un mensaje de más de 31 bytes desborda la memoria.</p></div>
+  </div>
+</div></section>
+
+<script>
+{
+const $=id=>document.getElementById(id);
+const NS='http://www.w3.org/2000/svg';
+const ST=['Inicio','Abierto','Cerrado','Abriendo','Cerrando','Stop','Error'];
+const INI=0,ABI=1,CER=2,ABR=3,CRR=4,STP=5,ERR=6;
+const RPM=500,T_NM=3.7*0.45359237*0.0980665;
+const held={ba:0,bc:0,bs:0,be:0},minT={ba:0,bc:0,bs:0,be:0};
+let S,logs=[],paused=false,timer=null;
+
+function L(){return +$('car').value}
+function vel(){return RPM*(+$('ld').value/100)/60*Math.PI*(+$('dia').value)}
+function ts(){return Math.round(S.t+520)}
+function log(cls,txt){const l=logs[logs.length-1];if(l&&l.txt===txt){l.n++;return}logs.push({cls,txt,n:1});if(logs.length>200)logs.shift()}
+function logi(tag,msg){log('i',`I (${ts()}) ${tag}: ${msg}`)}
+
+function boot(){
+  const p0=$('pos0').value;
+  for(const k in minT){minT[k]=0;held[k]=0}
+  S={t:0,act:INI,sig:INI,recup:0,initDone:false,initT:0,timerOn:false,timerDl:null,lastPub:null,pubs:0,edge:null,ang:0,dir:0,
+     io:{fca:0,fcc:0,ftc:0,bc:0,ba:0,bs:0,be:0,mc:0,ma:0,lamp:0,buzzer:0,enable:0},mq:{fca:0,fcc:0,ftc:0},
+     p:p0==='cerrada'?0:p0==='abierta'?L():L()/2};
+  logs=[];log('x','rst:0x1 (POWERON_RESET),boot:0x13 (SPI_FAST_FLASH_BOOT)');
+  logi('mqtt5_example','[APP] Startup..');logi('mqtt5_example','MQTT_EVENT_CONNECTED');
+  ['/garage/comando','/garage/sensor/LMCe','/garage/sensor/LMAb','/garage/sensor/FTC'].forEach(t=>logi('mqtt5_example','Suscrito a '+t));
+  logi('GARAGE','Iniciando sistema de puerta de garage');
+  drawMq();render();
+}
+
+/* ---- funciones de estado: copia de main.c ---- */
+function pub(n){S.pubs++;if(n!==S.lastPub){log('m',`→ /garage/estado  "${n}"`);S.lastPub=n}log('',n==='Inicio'||n==='Abriendo'?'Estado actual: '+n:'Estado actual:'+n)}
+const FN=[
+ ()=>{const io=S.io;io.mc=0;io.ma=0;io.enable=0;io.lamp=0;io.buzzer=0;
+   if(!S.initDone){S.initT=S.t;S.initDone=true}
+   if(S.t-S.initT>=3000){if(io.fcc)S.sig=CER;else if(io.fca)S.sig=ABI;else S.sig=CRR;S.initDone=false}
+   pub('Inicio')},
+ ()=>{const io=S.io;io.mc=0;io.ma=0;io.enable=0;io.lamp=0;if(io.bc)S.sig=CRR;pub('Abierto')},
+ ()=>{const io=S.io;io.mc=0;io.ma=0;io.enable=0;io.lamp=0;if(io.ba)S.sig=ABR;pub('Cerrado')},
+ ()=>{const io=S.io;io.mc=0;io.ma=1;io.enable=1;io.lamp=1;
+   if(io.fca)S.sig=ABI;else if(io.bs)S.sig=STP;else if(io.bc)S.sig=CRR;pub('Abriendo')},
+ ()=>{const io=S.io;io.mc=1;io.ma=0;io.enable=1;io.lamp=1;
+   if(io.fcc){S.sig=CER;S.recup=0}else if(io.ftc)S.sig=STP;else if(io.ba)S.sig=ABR;else if(io.bs)S.sig=STP;pub('Cerrando')},
+ ()=>{const io=S.io;io.mc=0;io.ma=0;io.enable=0;io.lamp=1;if(io.ba)S.sig=ABR;else if(io.bc)S.sig=CRR;pub('Stop')},
+ ()=>{const io=S.io;io.mc=0;io.ma=0;io.enable=0;io.lamp=1;io.buzzer=1;
+   if(!S.timerOn){logi('GARAGE','Timer init configuration');S.timerDl=S.t+5000;S.timerOn=true}
+   if(!io.fcc||!io.fca){if(S.timerOn){S.timerDl=null;S.timerOn=false}S.sig=CRR;S.recup=1}
+   pub('Error')}
+];
+
+function btn(k){return +(held[k]||S.t<minT[k])}
+function step(){
+  const dt=100,io=S.io,len=L();
+  S.dir=io.enable?(io.ma&&!io.mc?1:io.mc&&!io.ma?-1:0):0;
+  S.p=Math.min(len,Math.max(0,S.p+S.dir*vel()*dt/1000));S.ang+=S.dir*24;
+  io.fca=+(S.p>=len-0.5||!!S.mq.fca);io.fcc=+(S.p<=0.5||!!S.mq.fcc);io.ftc=+($('obst').checked||!!S.mq.ftc);
+  io.bc=btn('bc');io.ba=btn('ba');io.bs=btn('bs');io.be=btn('be');
+  S.act=S.sig;
+  if(io.be){S.sig=INI;S.initDone=false}
+  if(io.fca&&io.fcc&&!S.recup)S.sig=ERR;
+  FN[S.act]();
+  if(S.sig!==S.act)S.edge=[S.act,S.sig];
+  if(S.timerDl!==null&&S.t>=S.timerDl){S.timerDl=null;logi('GARAGE','Event was called from timer')}
+  S.t+=dt;render();
+}
+
+/* ---- MQTT ---- */
+function rx(topic,data){logi('mqtt5_example','TOPIC='+topic);logi('mqtt5_example','DATA='+data)}
+document.querySelectorAll('[data-c]').forEach(b=>b.addEventListener('click',()=>{
+  const c=b.dataset.c;rx('/garage/comando',c);
+  if(c==='abrir')S.sig=ABR;else if(c==='cerrar')S.sig=CRR;else if(c==='stop')S.sig=STP;else{S.sig=INI;S.initDone=false}
+  render()}));
+const MQS=[['fca','/garage/sensor/LMAb','LMAb'],['fcc','/garage/sensor/LMCe','LMCe'],['ftc','/garage/sensor/FTC','FTC']];
+function drawMq(){$('mqS').innerHTML=MQS.map(([k,t])=>`<span class="mono">${t}</span><span class="seg">${[0,1].map(v=>`<button data-k="${k}" data-v="${v}" class="${S.mq[k]===v?'sel':''}">${v}</button>`).join('')}</span>`).join('')}
+$('mqS').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;const k=b.dataset.k,v=+b.dataset.v,m=MQS.find(x=>x[0]===k);
+  S.mq[k]=v;rx(m[1],String(v));logi('mqtt5_example',`${m[2]} MQTT = ${v}`);drawMq();render()});
+
+/* ---- botones físicos ---- */
+document.querySelectorAll('[data-b]').forEach(b=>{const k=b.dataset.b;
+  const dn=e=>{e.preventDefault();held[k]=1;minT[k]=S.t+300;b.classList.add('on')};
+  const up=()=>{held[k]=0;b.classList.remove('on')};
+  b.addEventListener('pointerdown',dn);['pointerup','pointerleave','pointercancel'].forEach(ev=>b.addEventListener(ev,up));
+  b.addEventListener('keydown',e=>{if(e.key===' '||e.key==='Enter')dn(e)});b.addEventListener('keyup',up)});
+
+/* ---- escena ---- */
+const scn=$('scn');
+scn.innerHTML=`<defs><clipPath id="op"><rect x="90" y="80" width="240" height="210"/></clipPath>
+<linearGradient id="mt" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#e3e6e9"/><stop offset=".5" stop-color="#b9bec4"/><stop offset="1" stop-color="#8d939a"/></linearGradient>
+<linearGradient id="dr" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#d9d5cc"/><stop offset="1" stop-color="#b3aea3"/></linearGradient></defs>
+<rect x="0" y="300" width="440" height="30" fill="#8a8780"/>
+<rect x="20" y="22" width="400" height="278" fill="#cfcbc2"/><rect x="20" y="22" width="400" height="6" fill="#b5b1a8"/>
+<rect x="90" y="80" width="240" height="210" fill="#2b2f33"/>
+<g clip-path="url(#op)"><g id="door">${[0,1,2,3,4].map(i=>`<rect x="92" y="${80+i*42}" width="236" height="41" rx="2" fill="url(#dr)" stroke="#9c978c"/><line x1="100" y1="${100+i*42}" x2="320" y2="${100+i*42}" stroke="#a7a296" stroke-dasharray="2 4"/>`).join('')}</g>
+<g id="box" style="display:none"><rect x="185" y="248" width="56" height="42" fill="#a0703c" stroke="#7a5228"/><path d="M185 262h56M213 248v42" stroke="#7a5228"/></g></g>
+<rect x="88" y="78" width="244" height="214" fill="none" stroke="#9e9a91" stroke-width="4"/>
+<line id="cable" x1="200" y1="68" x2="200" y2="80" stroke="#2b2f33" stroke-width="1.5"/>
+<g><rect x="216" y="40" width="44" height="34" rx="3" fill="url(#mt)" stroke="#7d838a"/><circle cx="224" cy="46" r="2" fill="#7d838a"/><circle cx="252" cy="68" r="2" fill="#7d838a"/>
+<rect x="260" y="45" width="48" height="24" rx="3" fill="url(#mt)" stroke="#7d838a"/><rect x="306" y="49" width="6" height="16" rx="2" fill="#9aa0a6"/>
+<path d="M274 49v16M282 49v16" stroke="#8d939a"/><line x1="200" y1="57" x2="216" y2="57" stroke="#7d838a" stroke-width="4"/>
+<g id="drum"><circle cx="200" cy="57" r="11" fill="#5c6168" stroke="#3b3f44"/><path d="M200 46v22M189 57h22" stroke="#c5cad0" stroke-width="2"/></g>
+<text x="184" y="61" font-size="10" fill="#3b3f44" text-anchor="end" font-family="Barlow">JGY-370</text></g>
+<circle id="lamp" cx="58" cy="52" r="10" fill="#6b6155" stroke="#4d463d"/><text x="58" y="74" font-size="10" fill="#3b3f44" text-anchor="middle" font-family="Barlow">LAMP</text>
+<g id="buz"><circle cx="384" cy="52" r="9" fill="#3b3f44"/><path id="waves" d="M397 44q6 8 0 16M403 40q10 12 0 24" fill="none" stroke="#ff4b3a" stroke-width="2" style="display:none"/></g>
+<text x="384" y="74" font-size="10" fill="#3b3f44" text-anchor="middle" font-family="Barlow">BUZZER</text>
+<rect id="fca" x="72" y="84" width="14" height="10" rx="2" fill="#5c6168"/><text x="66" y="93" font-size="10" fill="#3b3f44" text-anchor="end" font-family="Barlow">FCA</text>
+<rect id="fcc" x="72" y="276" width="14" height="10" rx="2" fill="#5c6168"/><text x="66" y="285" font-size="10" fill="#3b3f44" text-anchor="end" font-family="Barlow">FCC</text>
+<rect x="74" y="240" width="12" height="12" rx="2" fill="#3b3f44"/><rect x="334" y="240" width="12" height="12" rx="2" fill="#3b3f44"/>
+<line id="beam" x1="86" y1="246" x2="334" y2="246" stroke="#ff4b3a" stroke-width="1.5" stroke-dasharray="4 4" opacity=".7"/>
+<text x="352" y="250" font-size="10" fill="#3b3f44" font-family="Barlow">FTC</text>`;
+
+/* ---- tablero ---- */
+const INL=[['fca','FCA',17],['fcc','FCC',18],['ftc','FTC',16]];
+const OUTL=[['ma','MA',23,''],['mc','MC',27,''],['enable','ENABLE',15,''],['lamp','LAMP',12,'amb'],['buzzer','BUZZER',13,'red']];
+$('inLeds').innerHTML=INL.map(([k,n,p])=>`<span class="led" id="l_${k}"><i></i>${n} <em>${p}</em></span>`).join('');
+$('outLeds').innerHTML=OUTL.map(([k,n,p,c])=>`<span class="led ${c}" id="l_${k}"><i></i>${n} <em>${p}</em></span>`).join('');
+
+/* ---- diagrama ---- */
+const NP=[[320,38],[548,135],[92,135],[205,236],[435,236],[320,330],[560,330]];
+const E=[[INI,CER,'fcc · 3 s'],[INI,ABI,'fca · 3 s'],[INI,CRR,'ninguno · 3 s'],[CER,ABR,'ba'],[ABR,ABI,'fca'],[ABI,CRR,'bc'],[CRR,CER,'fcc'],[ABR,CRR,'bc'],[CRR,ABR,'ba'],[ABR,STP,'bs'],[CRR,STP,'bs / ftc'],[STP,ABR,'ba'],[STP,CRR,'bc'],[ERR,CRR,'fca o fcc = 0']];
+function trim(c,t){const dx=t[0]-c[0],dy=t[1]-c[1],s=Math.min(54/Math.abs(dx||1e-6),20/Math.abs(dy||1e-6));return[c[0]+dx*s,c[1]+dy*s]}
+function drawDg(){
+  const cs=getComputedStyle(document.body),ink=cs.color,card=cs.getPropertyValue('--card'),line=cs.getPropertyValue('--line');
+  let h=`<defs><marker id="ar" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" fill="${ink}"/></marker><marker id="ar2" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" fill="#f5b800"/></marker></defs>`,lb='';
+  E.forEach(([a,b,t])=>{const A=NP[a],B=NP[b],mx=(A[0]+B[0])/2,my=(A[1]+B[1])/2,dx=B[0]-A[0],dy=B[1]-A[1],d=Math.hypot(dx,dy),C=[mx-dy/d*22,my+dx/d*22];
+    const p1=trim(A,C),p2=trim(B,C),on=S&&S.edge&&S.edge[0]===a&&S.edge[1]===b;
+    h+=`<path d="M${p1[0]} ${p1[1]}Q${C[0]} ${C[1]} ${p2[0]} ${p2[1]}" fill="none" stroke="${on?'#f5b800':ink}" stroke-opacity="${on?1:.45}" stroke-width="${on?3:1.4}" marker-end="url(#${on?'ar2':'ar'})"/>`;
+    const lx=.25*A[0]+.5*C[0]+.25*B[0],ly=.25*A[1]+.5*C[1]+.25*B[1],w=t.length*6.6+10;
+    lb+=`<rect x="${lx-w/2}" y="${ly-9}" width="${w}" height="18" rx="4" fill="${card}"/><text x="${lx}" y="${ly+4}" font-size="12" text-anchor="middle" fill="${ink}" font-family="JetBrains Mono,monospace">${t}</text>`});
+  h+=lb+NP.map((p,i)=>{const on=S&&S.act===i;return`<rect x="${p[0]-52}" y="${p[1]-18}" width="104" height="36" rx="18" fill="${on?'#f5b800':card}" stroke="${on?'#c99600':line}" stroke-width="2"/><text x="${p[0]}" y="${p[1]+6}" font-size="17" text-anchor="middle" fill="${on?'#17191b':ink}" font-family="Barlow Condensed,sans-serif" font-weight="700">${ST[i]}</text>`}).join('');
+  $('dgm').innerHTML=h;
+}
+
+/* ---- render ---- */
+let lastAct=-1,lastEdge='';
+function render(){
+  const io=S.io,len=L(),fr=S.p/len;
+  $('stName').textContent=ST[S.act];
+  $('stSub').textContent=S.dir>0?'Motor subiendo':S.dir<0?'Motor bajando':'Eje retenido (autobloqueo)';
+  $('door').setAttribute('transform',`translate(0 ${-fr*205})`);
+  $('cable').setAttribute('y2',String(Math.max(68,80-fr*205)));
+  $('drum').setAttribute('transform',`rotate(${S.ang} 200 57)`);
+  $('lamp').setAttribute('fill',io.lamp?'#ffb020':'#6b6155');$('lamp').style.filter=io.lamp?'drop-shadow(0 0 6px #ffb020)':'';
+  $('waves').style.display=io.buzzer?'':'none';
+  $('fca').setAttribute('fill',io.fca?'#2fd16a':'#5c6168');$('fcc').setAttribute('fill',io.fcc?'#2fd16a':'#5c6168');
+  $('box').style.display=$('obst').checked?'':'none';
+  $('beam').setAttribute('stroke-dasharray',io.ftc?'none':'4 4');$('beam').setAttribute('opacity',io.ftc?'.25':'.7');
+  [...INL,...OUTL].forEach(([k])=>$('l_'+k).classList.toggle('on',!!io[k]));
+  $('vSig').textContent=ST[S.sig];$('vRec').textContent=S.recup;
+  if(S.act===ERR&&S.timerDl!==null){$('vTimL').firstChild.textContent='Timer Error';$('vTim').textContent=((S.timerDl-S.t)/1000).toFixed(1)+' s'}
+  else if(S.act===INI&&S.initDone){$('vTimL').firstChild.textContent='Espera Inicio';$('vTim').textContent=Math.max(0,(3000-(S.t-S.initT))/1000).toFixed(1)+' s'}
+  else{$('vTimL').firstChild.textContent='Tiempo';$('vTim').textContent=(S.t/1000).toFixed(1)+' s'}
+  $('mLast').textContent=S.lastPub||'—';$('mCnt').textContent=S.pubs;
+  const v=vel(),r=+$('dia').value/2000,F=T_NM/r;
+  $('oDia').textContent=$('dia').value+' mm';$('oCar').textContent=len+' mm';$('oLd').textContent=$('ld').value+' %';
+  $('kRpm').textContent=(S.dir?Math.round(RPM*+$('ld').value/100):0)+' rpm';$('kV').textContent=Math.round(v)+' mm/s';
+  $('kT').textContent=(len/v).toFixed(1)+' s';$('kP').textContent=Math.round(S.p)+' mm · '+Math.round(fr*100)+' %';
+  $('kF').textContent=F.toFixed(1)+' N';$('kM').textContent='≈ '+(F/9.81).toFixed(1)+' kg';
+  const m=$('mon'),stick=m.scrollTop+m.clientHeight>=m.scrollHeight-30;
+  m.innerHTML=logs.slice(-120).map(l=>`<div class="${l.cls}">${l.txt.replace(/&/g,'&amp;').replace(/</g,'&lt;')}${l.n>1?` <span class="x">×${l.n}</span>`:''}</div>`).join('');
+  if(stick)m.scrollTop=m.scrollHeight;
+  const ek=S.edge?S.edge.join():'';if(S.act!==lastAct||ek!==lastEdge){lastAct=S.act;lastEdge=ek;drawDg()}
+}
+
+function run(){clearInterval(timer);if(!paused)timer=setInterval(step,100/+$('spd').value)}
+$('spd').addEventListener('change',run);
+$('pause').addEventListener('click',()=>{paused=!paused;$('pause').textContent=paused?'Reanudar':'Pausa';run()});
+$('rst').addEventListener('click',()=>{boot();lastAct=-1;drawDg()});
+['dia','car','ld'].forEach(id=>$(id).addEventListener('input',()=>{S.p=Math.min(S.p,L());render()}));
+$('obst').addEventListener('change',render);
+new MutationObserver(drawDg).observe(document.documentElement,{attributes:true,attributeFilter:['data-theme']});
+boot();drawDg();run();
+}
+</script>
+</body>
+</html>

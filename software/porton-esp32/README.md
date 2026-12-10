@@ -48,6 +48,10 @@ Los manuales completos están en la carpeta
 
 - `manual-de-uso.pdf` — instalación, conexión, operación y solución de problemas.
 - `manual-de-ejemplo.pdf` — práctica guiada paso a paso usando solo MQTT.
+- `manual-de-codigo.pdf` — explicación del firmware: bloques, MQTT y máquina de estados.
+
+Para probar la lógica sin hardware, abra el
+[simulador](../../simulacion/simulacion_puerta_garage.html).
 
 ## Aviso
 

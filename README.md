@@ -26,7 +26,8 @@ y sensores simulados por MQTT.
 │       ├── piezas/          Piezas del portón (SolidWorks)
 │       └── motor-jgy370/    Ficha técnica del motorreductor JGY-370
 ├── software/
-│   └── porton-esp32/        Firmware ESP-IDF (C)
+│   ├── porton-esp32/        Firmware ESP-IDF (C)
+│   └── simulacion/          Simulador interactivo de la puerta (HTML)
 └── README.md
 ```
 
@@ -36,6 +37,7 @@ y sensores simulados por MQTT.
 | --- | --- |
 | [Manual de uso](documentacion/manuales/manual-de-uso.pdf) | Instalación, conexionado, operación, máquina de estados y solución de problemas. |
 | [Manual de ejemplo](documentacion/manuales/manual-de-ejemplo.pdf) | Práctica guiada paso a paso usando comandos y sensores simulados por MQTT. |
+| [Manual del código](documentacion/manuales/manual-de-codigo.pdf) | Explicación del firmware: estructura, MQTT, máquina de estados y funciones. |
 | [Documento IEEE-830](documentacion/proyecto/) | Definición del producto y alcance del proyecto. |
 
 ## Software
@@ -54,6 +56,12 @@ idf.py -p COM10 flash monitor
 Antes de compilar, configure el Wi-Fi en `software/porton-esp32/main/main.c`.
 Esta copia del repositorio usa marcadores (`TU_RED_WIFI` / `TU_CONTRASENA`) para
 no publicar credenciales reales.
+
+### Simulador
+
+[`software/simulacion/simulacion_puerta_garage.html`](software/simulacion/simulacion_puerta_garage.html)
+es un simulador interactivo que no necesita instalación: ábralo en el navegador para
+probar los botones, los comandos MQTT, la fotocelda, los estados y el monitor serie.
 
 ## Hardware
 
